@@ -16,6 +16,7 @@
       </view>
       <button class="btn" :loading="loading" @click="onSubmit">确认修改</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

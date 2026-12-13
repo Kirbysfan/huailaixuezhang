@@ -25,6 +25,7 @@
         <text :class="['st', r.status]">{{ statusLabel(r) }}</text>
       </view>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

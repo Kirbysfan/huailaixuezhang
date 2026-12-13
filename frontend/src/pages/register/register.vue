@@ -88,6 +88,7 @@
       <text class="rules-p">3. 好友缴费开通会员后，你获得 50 积分</text>
       <text class="rules-p">4. 积分可用于抵扣年费</text>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

@@ -8,12 +8,13 @@
 
     <view class="brand">
       <view class="mark">
-        <view class="diamond" />
+        <image class="mark-logo" src="/static/logo-zze-light.png" mode="aspectFit" />
       </view>
-      <text class="name">淮安学长</text>
+      <text class="name">淮来学长ZZE</text>
       <text class="slogan">知章 · 行章 · 知行对章</text>
     </view>
 
+    <view class="side">
     <view class="panel">
       <view class="tabs">
         <view
@@ -121,6 +122,8 @@
         <text class="demo-btn" @click="onLogin('school')">学校演示</text>
       </view>
     </view>
+    </view>
+    <copyright-footer />
   </view>
 </template>
 
@@ -193,10 +196,12 @@ function openLegal(type: string) {
 .page {
   min-height: 100vh;
   position: relative;
-  padding: 0 40rpx 48rpx;
+  padding: 0 40rpx;
   box-sizing: border-box;
   overflow: hidden;
   background: #e8eef8;
+  display: flex;
+  flex-direction: column;
 }
 
 .bg {
@@ -242,66 +247,70 @@ function openLegal(type: string) {
 .brand {
   position: relative;
   z-index: 1;
-  padding: 120rpx 8rpx 56rpx;
+  padding: 120rpx 0 64rpx;
+  padding-top: calc(120rpx + env(safe-area-inset-top));
   color: #fff;
 }
 .mark {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 24rpx;
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 28rpx;
   background: rgba(255, 255, 255, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 28rpx;
 }
-.diamond {
-  width: 44rpx;
-  height: 44rpx;
-  border: 6rpx solid #fff;
-  transform: rotate(45deg);
-  border-radius: 6rpx;
+.mark-logo {
+  width: 64rpx;
+  height: 72rpx;
 }
 .name {
   display: block;
-  font-size: 56rpx;
+  font-size: 60rpx;
   font-weight: 700;
-  letter-spacing: 8rpx;
+  letter-spacing: 10rpx;
   font-family: "Songti SC", "STSong", "PingFang SC", serif;
 }
 .slogan {
   display: block;
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  letter-spacing: 4rpx;
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  letter-spacing: 6rpx;
   opacity: 0.88;
 }
 
+.side {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
 .panel {
   position: relative;
   z-index: 1;
-  margin-top: -24rpx;
+  margin-top: -28rpx;
   background: #fff;
-  border-radius: 28rpx 28rpx 24rpx 24rpx;
-  padding: 28rpx 28rpx 32rpx;
-  box-shadow: 0 18rpx 48rpx rgba(30, 79, 214, 0.12);
+  border-radius: 36rpx;
+  padding: 36rpx;
+  box-sizing: border-box;
+  box-shadow: 0 24rpx 64rpx rgba(30, 79, 214, 0.16);
 }
 
 .tabs {
   display: flex;
   background: #f1f5f9;
-  border-radius: 16rpx;
-  padding: 6rpx;
-  margin-bottom: 28rpx;
+  border-radius: 18rpx;
+  padding: 8rpx;
+  margin-bottom: 32rpx;
 }
 .tab {
   flex: 1;
   text-align: center;
-  height: 72rpx;
-  line-height: 72rpx;
+  height: 76rpx;
+  line-height: 76rpx;
   font-size: 28rpx;
   color: #64748b;
-  border-radius: 12rpx;
+  border-radius: 14rpx;
 }
 .tab.on {
   background: #fff;
@@ -310,19 +319,21 @@ function openLegal(type: string) {
   box-shadow: 0 4rpx 12rpx rgba(15, 23, 42, 0.06);
 }
 
-.field { margin-bottom: 22rpx; }
+.field { margin-bottom: 28rpx; }
 .label {
   display: block;
-  margin-bottom: 10rpx;
+  margin-bottom: 14rpx;
   font-size: 24rpx;
   color: #64748b;
 }
 .input {
-  height: 92rpx;
+  width: 100%;
+  height: 96rpx;
   padding: 0 28rpx;
+  box-sizing: border-box;
   background: #f8fafc;
   border: 2rpx solid #e2e8f0;
-  border-radius: 16rpx;
+  border-radius: 20rpx;
   font-size: 30rpx;
   color: #0f172a;
 }
@@ -372,19 +383,20 @@ function openLegal(type: string) {
   transform: rotate(-28deg);
 }
 .submit {
-  margin-top: 8rpx;
-  height: 96rpx;
-  line-height: 96rpx;
+  margin-top: 16rpx;
+  height: 100rpx;
+  line-height: 100rpx;
   background: linear-gradient(135deg, #1e4fd6, #3b82f6);
   color: #fff;
-  border-radius: 18rpx;
+  border-radius: 24rpx;
   font-size: 32rpx;
   font-weight: 600;
   letter-spacing: 4rpx;
+  box-shadow: 0 12rpx 28rpx rgba(30, 79, 214, 0.28);
 }
 .submit::after { border: none; }
 .row {
-  margin-top: 24rpx;
+  margin-top: 28rpx;
   text-align: center;
 }
 .ghost {
@@ -401,7 +413,7 @@ function openLegal(type: string) {
 }
 
 .agree {
-  margin-top: 28rpx;
+  margin-top: 36rpx;
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -433,23 +445,25 @@ function openLegal(type: string) {
 }
 .agree-txt {
   flex: 1;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: #94a3b8;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 .link { color: #1e4fd6; }
 
 .demo {
   position: relative;
   z-index: 1;
-  margin-top: 40rpx;
+  margin-top: auto;
+  padding: 48rpx 0;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
   text-align: center;
 }
 .demo-lab {
   display: block;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: #94a3b8;
-  margin-bottom: 12rpx;
+  margin-bottom: 16rpx;
 }
 .demo-row {
   display: flex;
@@ -460,11 +474,155 @@ function openLegal(type: string) {
 .demo-btn {
   font-size: 26rpx;
   color: #475569;
+  padding: 16rpx 44rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  border: 2rpx solid #e4eaf4;
+  box-shadow: 0 6rpx 16rpx rgba(30, 79, 214, 0.06);
 }
 .sep { color: #cbd5e1; font-size: 24rpx; }
 
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(18rpx); }
+}
+
+/* 宽屏（电脑 / 平板横屏）：左侧品牌区，右侧登录面板 */
+@media screen and (min-width: 1000px) {
+  .page {
+    flex-direction: row;
+    padding: 0;
+  }
+  .bg {
+    right: auto;
+    width: 50%;
+    height: 100%;
+  }
+  .brand {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 6% 0 10%;
+  }
+  .mark {
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+    margin-bottom: 24px;
+  }
+  .mark-logo {
+    width: 56px;
+    height: 64px;
+  }
+  .name {
+    font-size: 46px;
+    letter-spacing: 6px;
+  }
+  .slogan {
+    margin-top: 12px;
+    font-size: 17px;
+    letter-spacing: 5px;
+  }
+  .side {
+    flex: 1;
+    justify-content: center;
+    padding: 48px 40px;
+    overflow-y: auto;
+  }
+  .panel {
+    width: 460px;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 36px 32px;
+    border-radius: 24px;
+    box-shadow: 0 16px 40px rgba(30, 79, 214, 0.14);
+  }
+  .tabs {
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 26px;
+  }
+  .tab {
+    height: 44px;
+    line-height: 44px;
+    font-size: 16px;
+    border-radius: 10px;
+  }
+  .field { margin-bottom: 22px; }
+  .label {
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+  .input {
+    height: 52px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  .pwd-input { padding-right: 52px; }
+  .eye {
+    right: 4px;
+    width: 44px;
+  }
+  .eye-outer {
+    width: 20px;
+    height: 12px;
+    border-width: 2px;
+  }
+  .eye-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .eye-slash {
+    left: -2px;
+    top: 4px;
+    width: 22px;
+    height: 2px;
+  }
+  .submit {
+    margin-top: 12px;
+    height: 54px;
+    line-height: 54px;
+    border-radius: 14px;
+    font-size: 18px;
+    letter-spacing: 2px;
+    box-shadow: 0 10px 22px rgba(30, 79, 214, 0.24);
+  }
+  .row { margin-top: 20px; }
+  .ghost { font-size: 15px; }
+  .hint {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .agree { margin-top: 24px; }
+  .check {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    margin-right: 8px;
+  }
+  .check-tick { font-size: 14px; }
+  .agree-txt { font-size: 14px; }
+  .demo {
+    margin-top: 36px;
+    padding: 0 0 8px;
+  }
+  .demo-lab {
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  .demo-btn {
+    font-size: 15px;
+    padding: 10px 28px;
+  }
+  .sep { font-size: 14px; }
+  .copyright-footer {
+    position: absolute;
+    left: 50%;
+    right: 0;
+    bottom: 16px;
+    padding: 0;
+  }
 }
 </style>

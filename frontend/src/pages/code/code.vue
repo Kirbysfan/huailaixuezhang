@@ -45,6 +45,7 @@
         <text class="bd">中心溯源区承载学科分类，周边编码区承载维度信息</text>
       </view>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

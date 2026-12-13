@@ -8,6 +8,8 @@ import {
   sealMethodById,
   type SealMethodDef,
 } from '@/constants/sealMethods'
+import { DIM_META } from '@/algorithm/zze/codec'
+import { SCHOOL_CATALOG } from '@/algorithm/zze/codeCatalog.data'
 import type { OcrStampResult } from './ocr'
 import { readImageBase64 } from './ocr'
 
@@ -116,23 +118,13 @@ function cornerToCode(digits?: Record<string, number | null>): {
   }
 }
 
+/** 维度名按七维编码体系（左上=一级维度 1–7，右上=二级指标），与 ZZE 编码字典一致 */
 function dimFromCode(tl: number, tr: number): { primary: string; secondary: string } {
-  const primaryMap = ['综合', '德育', '智育', '体育', '美育', '劳育', '品格', '致远', '诚正', '其它']
-  const secondaryMap = [
-    '综合表现',
-    '课堂参与',
-    '作业完成',
-    '测试达标',
-    '志愿服务',
-    '习惯养成',
-    '合作交流',
-    '创新实践',
-    '体能达标',
-    '艺术表现',
-  ]
+  const hit = DIM_META.find((d) => d.i === tl)
+  const ind = SCHOOL_CATALOG.find((d) => d.i === tl)?.indicators.find((x) => x.j === tr)
   return {
-    primary: primaryMap[tl] || '智育',
-    secondary: secondaryMap[tr] || '课堂参与',
+    primary: hit?.name || '',
+    secondary: ind?.name || (tl ? `${tl}-${tr}` : ''),
   }
 }
 
@@ -272,6 +264,6 @@ export async function recognizeViaSealApi(
     groupCount: list.length,
     layout: data.layout,
     resultImage: data.result_image,
-    integrity: data.integrity,
+    integrity: data.integrity as Record<string, number | undefined> | undefined,
   }
 }

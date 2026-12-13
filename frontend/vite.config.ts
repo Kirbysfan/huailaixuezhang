@@ -3,7 +3,9 @@ import uni from '@dcloudio/vite-plugin-uni'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [uni()],
+  "plugins": [uni()],
+  // "transpileDependencies": ['uview-ui'],
+  publicPath: '',
   server: {
     // 仅本地 H5 开发用：浏览器有 CORS 限制，需经 Vite 同源代理转发到 wiidu
     // 微信小程序不走这套代理，仍直连 https://www.wiidu.com.cn

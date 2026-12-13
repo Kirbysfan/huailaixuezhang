@@ -34,28 +34,52 @@
     <view class="modal" v-if="showResult">
       <text class="modal-title">识别结果</text>
       <view class="result-head">
-        <view class="stamp-square" />
+        <view class="stamp-square" :class="ruleCheck.cls === 'X' ? 'is-do' : ruleCheck.cls === 'D' ? 'is-combo' : ''" />
         <view>
-          <text class="rt">{{ result.methodName || '知章' }} · {{ dimName || '未识别维度' }}</text>
-          <text class="rs">编码 {{ codeLine }} · 个性化 {{ codePersonal }}</text>
+          <text class="rt" v-if="ruleCheck.cls === 'Z'">{{ result.methodName || '知章' }} · {{ dimName || '未识别维度' }}</text>
+          <text class="rs" v-if="ruleCheck.cls === 'Z'">编码 {{ codeLine }} · 个性化 {{ codePersonal }}</text>
+          <text class="rt" v-if="ruleCheck.cls !== 'Z'">{{ ruleName }} · {{ sceneLabel }}</text>
+          <text class="rs" v-if="ruleCheck.cls !== 'Z'">{{ ruleCheck.c }} · 不读四角编码</text>
         </view>
       </view>
       <view class="kv" v-if="!editing">
         <text>中心溯源区：{{ result.subject }}</text>
         <text>主线编码（维度-指标-行为）：{{ codeLine }}</text>
         <text>个性化编码（右下）：{{ codePersonal }}</text>
-        <text>场景因子α：1.0</text>
+        <text>算法章型：{{ ruleName }} · {{ ruleCheck.c }}</text>
+        <text v-if="codeMeaning">编码含义：{{ codeMeaning }}</text>
         <text v-if="result.methodName">盖法：{{ result.methodName }}</text>
         <text v-if="result.methodName">知章×{{ result.zhiCount || 0 }} · 行章×{{ result.xingCount || 0 }}</text>
         <text class="blue">本次当量：{{ result.valueText }}（{{ engineLabel }}）</text>
       </view>
-      <view v-if="result.notices.length" class="tips">
+      <picker
+        v-if="ruleCheck.cls !== 'Z'"
+        :range="sceneNames"
+        :value="sceneIndex"
+        @change="onScenePick"
+      >
+        <view class="inp scene-pick">授予场景：{{ sceneLabel }}（点此选择）</view>
+      </picker>
+      <view v-if="result.notices.length || ruleCheck.warnings.length || ruleCheck.errors.length" class="tips">
+        <text v-for="(t, i) in ruleCheck.errors" :key="'e' + i" class="tip err">· {{ t }}</text>
+        <text v-for="(t, i) in ruleCheck.warnings" :key="'w' + i" class="tip">· {{ t }}</text>
         <text v-for="(t, i) in result.notices" :key="i" class="tip">· {{ t }}</text>
       </view>
-      <view class="edit" v-else>
+      <view class="edit" v-if="editing">
         <input class="inp" v-model="result.subject" placeholder="学科" />
-        <input class="inp" v-model="result.codeText" placeholder="4 位编码，如 1120" />
-        <input class="inp" v-model="result.valueText" placeholder="当量文案" />
+        <picker :range="methodNames" :value="methodIndex" @change="onMethodPick">
+          <view class="inp">盖法：{{ ruleName }}（点此更改）</view>
+        </picker>
+        <input class="inp" v-model="result.codeText" placeholder="4 位编码，如 1110" />
+        <view v-if="ruleCheck.codeCheck && ruleCheck.codeCheck.suggestions.length" class="tips">
+          <text class="tip">编码可能读错，点选纠正：</text>
+          <text
+            v-for="(sg, i) in ruleCheck.codeCheck.suggestions"
+            :key="i"
+            class="tip link-tip"
+            @click="useSuggestion(sg)"
+          >{{ sg.i }}-{{ sg.j }}-{{ sg.k }} {{ sg.info.pointText }}</text>
+        </view>
         <input class="inp" v-model="result.note" placeholder="备注" />
       </view>
       <view class="student">
@@ -76,11 +100,12 @@
         <button class="primary" :loading="uploading" @click="onConfirm">确认上传</button>
       </view>
     </view>
+    <copyright-footer />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getCurrentUser, requireLogin } from '@/services/auth'
 import { findChildByCardNo, getCurrentChild } from '@/services/childRepo'
@@ -92,6 +117,18 @@ import { hasTencentOcrConfig, recognizeStampImage } from '@/services/ocr'
 import { checkSealApiHealth, hasSealApiConfig } from '@/services/sealRecognize'
 import { saveStamp } from '@/services/stampRepo'
 import { dimNameOf, splitCode } from '@/constants/dimensions'
+import {
+  normalizeStamp,
+  sceneDef,
+  scenesFor,
+  STAMP_TYPES,
+  stampTypeByMethod,
+  stampTypeDef,
+  type FourCorner,
+  type SceneCode,
+  type StampTypeCode,
+} from '@/algorithm/zze'
+import { commitZzeStamp, prepareZzeStamp, previewEquivalent } from '@/services/zzeStats'
 import type { ChildRow } from '@/types/user'
 
 const showResult = ref(false)
@@ -147,7 +184,122 @@ const result = reactive({
   xingCount: 0,
   stampType: 'know' as 'know' | 'do' | 'combo',
   notices: [] as string[],
+  confidence: 1,
+  /** 识别服务没读出的角（左上/右上/左下） */
+  missingCorners: [] as string[],
 })
+
+/** 拍照采集的是成长记录册上的实体章 → 学校端统计 */
+const SCAN_SIDE = 'school' as const
+
+function methodIdOf(): number {
+  if (result.methodId) return result.methodId
+  return result.stampType === 'combo' ? 9 : result.stampType === 'do' ? 6 : 1
+}
+
+/**
+ * 授予场景（《盖印技术标准》）：学校端行章按叠数唯一对应（进阶 / 班级荣誉 / 年级荣誉），自动带出；
+ * 知行对章仅用于重大节点，不自动带出，须教师确认场景
+ */
+const sceneCode = ref<SceneCode | ''>('')
+const sceneTouched = ref(false)
+const recognizedType = computed<StampTypeCode>(() => stampTypeByMethod(methodIdOf())?.code || 'Z')
+const sceneOptions = computed(() => {
+  const cls = stampTypeDef(recognizedType.value).cls
+  return cls === 'Z' ? [] : scenesFor(SCAN_SIDE, cls)
+})
+const sceneNames = computed(() => ['未选择', ...sceneOptions.value.map((s) => s.name)])
+const sceneIndex = computed(() => Math.max(0, sceneOptions.value.findIndex((s) => s.code === sceneCode.value) + 1))
+const sceneLabel = computed(() => sceneDef(sceneCode.value)?.name || '未选择')
+function onScenePick(e: any) {
+  const idx = Number(e.detail.value)
+  sceneCode.value = idx > 0 ? sceneOptions.value[idx - 1].code : ''
+  sceneTouched.value = true
+}
+function defaultScene(t: StampTypeCode): SceneCode | '' {
+  if (stampTypeDef(t).cls !== 'X') return ''
+  return scenesFor(SCAN_SIDE, 'X').find((s) => s.stampType === t)?.code || ''
+}
+function resetScene() {
+  sceneTouched.value = false
+  sceneCode.value = defaultScene(recognizedType.value)
+}
+watch(recognizedType, (t) => {
+  if (!sceneTouched.value) sceneCode.value = defaultScene(t)
+}, { immediate: true })
+
+/** ZZE 算法规则校验：盖法→章型、枚数一致性、编码字典、行/对章不读编码、授予场景 */
+const ruleCheck = computed(() => {
+  const d = result.codeText.replace(/\D/g, '').padEnd(4, '0').slice(0, 4).split('').map(Number)
+  const miss = new Set(result.missingCorners)
+  const ns = normalizeStamp({
+    side: SCAN_SIDE,
+    methodId: methodIdOf(),
+    corners: {
+      tl: miss.has('左上') ? null : d[0],
+      tr: miss.has('右上') ? null : d[1],
+      bl: miss.has('左下') ? null : d[2],
+      br: d[3],
+    },
+    observed:
+      result.mode === 'mock'
+        ? undefined
+        : { zhi: result.zhiCount || undefined, xing: result.xingCount || undefined, confidence: result.confidence },
+    scene: sceneCode.value,
+  })
+  if (result.mode === 'mock') {
+    ns.needsConfirm = true
+    ns.warnings.unshift('当前为模拟识别结果（未接入识别服务），请人工核对后再上传')
+  }
+  return ns
+})
+const ruleName = computed(() => stampTypeDef(ruleCheck.value.stampType).name)
+const codeMeaning = computed(() => {
+  const info = ruleCheck.value.codeCheck?.info
+  return info ? `${info.dimName} / ${info.indicatorName}：${info.pointText}` : ''
+})
+const methodNames = STAMP_TYPES.map((t) => `${t.methodId} ${t.name}`)
+const methodIndex = computed(() => Math.max(0, STAMP_TYPES.findIndex((t) => t.methodId === methodIdOf())))
+
+function onMethodPick(e: any) {
+  const def = STAMP_TYPES[Number(e.detail.value)]
+  if (!def) return
+  result.methodId = def.methodId
+  result.methodName = def.name
+  result.zhiCount = def.zhi
+  result.xingCount = def.xing
+  result.stampType = def.cls === 'Z' ? 'know' : def.cls === 'X' ? 'do' : 'combo'
+}
+
+function useSuggestion(sg: FourCorner) {
+  result.codeText = `${sg.i}${sg.j}${sg.k}${sg.l}`
+  result.missingCorners = []
+}
+
+/** 当量文案按 ZZE 公式（默认参数）随规则校验结果联动 */
+watch(ruleCheck, (ns) => {
+  if (ns.isPromotion) {
+    result.valueText = '进阶行章 · 不计当量'
+    result.valueNum = 0
+  } else {
+    const { value, unit } = previewEquivalent(ns)
+    result.valueText = ns.stampType === 'Zyd' ? '引导章 · 不计当量' : `+${value} ${unit}`
+    result.valueNum = value
+  }
+})
+
+function confirmModal(content: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    uni.showModal({
+      title: '请核对识别结果',
+      content,
+      confirmText: '仍然上传',
+      cancelText: '返回修改',
+      success: (r) => resolve(!!r.confirm),
+      fail: () => resolve(false),
+    })
+  })
+}
 
 /** 编码固定 4 位：前 3 位主线（维度-指标-行为），第 4 位个性化 */
 const codeParts = computed(() => splitCode(result.codeText))
@@ -219,8 +371,13 @@ async function applyOcr(filePath: string) {
     result.xingCount = ocr.xingCount || 0
     result.stampType = ocr.stampType || 'know'
     result.notices = ocr.notices || []
+    result.confidence = ocr.confidence ?? 1
+    result.missingCorners = Object.entries(ocr.cornerDigits || {})
+      .filter(([k, v]) => k !== '右下' && (v === null || v === undefined))
+      .map(([k]) => k)
     result.note = ''
     editing.value = false
+    resetScene()
     stampNow()
     showResult.value = true
   } catch (e: any) {
@@ -264,7 +421,8 @@ function clearPreview() {
   preview.value = ''
 }
 function goStamp() {
-  uni.navigateTo({ url: '/pages/stamp/stamp' })
+  // uni.navigateTo({ url: '/pages/stamp/stamp' })
+  uni.switchTab({ url: '/pages/stamp/stamp' })
 }
 function onAlbum() {
   if (recognizing.value) return
@@ -299,6 +457,42 @@ async function onConfirm() {
   uploading.value = true
   try {
     const code = result.codeText.replace(/\D/g, '').padStart(4, '0').slice(0, 4)
+    // ① ZZE 规则校验（改进章需查引导章）
+    const sc = { child: child.value, user, side: SCAN_SIDE, source: 'physical' as const }
+    const local = ruleCheck.value
+    const ns = await prepareZzeStamp(sc, {
+      methodId: methodIdOf(),
+      corners: {
+        tl: local.cls === 'Z' ? local.corner.i : null,
+        tr: local.cls === 'Z' ? local.corner.j : null,
+        bl: local.cls === 'Z' ? local.corner.k : null,
+        br: local.cls === 'Z' ? local.corner.l : null,
+      },
+      observed:
+        result.mode === 'mock'
+          ? undefined
+          : { zhi: result.zhiCount, xing: result.xingCount, confidence: result.confidence },
+      scene: local.cls === 'Z' ? '' : sceneCode.value,
+    })
+    if (!ns.ok) {
+      uni.showModal({ title: '无法上传', content: ns.errors.join('\n'), showCancel: false })
+      return
+    }
+    const warns = [...local.warnings.filter((w) => w.startsWith('当前为模拟')), ...ns.warnings]
+    if ((ns.needsConfirm || local.needsConfirm) && !(await confirmModal(warns.join('\n')))) return
+    // ② 写入七段式原始记录
+    try {
+      const sceneNote = ns.scene ? `【${sceneDef(ns.scene)?.name}】` : ''
+      await commitZzeStamp(sc, ns, { imageUrl: preview.value || '', note: sceneNote + (result.note || ''), methodId: methodIdOf() })
+    } catch (e: any) {
+      uni.showModal({
+        title: 'ZZE 记录写入失败',
+        content: `${e?.message || e}\n请确认 PMIS 已建表 test_table_hlxz_zze_record`,
+        showCancel: false,
+      })
+      return
+    }
+    // ③ 旧流水表（列表 / 目标进度用）
     await saveStamp({
       ownerId: user.id,
       ownerRole: user.role === 'teacher' ? 'teacher' : 'parent',
@@ -426,6 +620,8 @@ async function onConfirm() {
 .modal-title { display: block; font-size: 32rpx; font-weight: 700; margin-bottom: 24rpx; }
 .result-head { display: flex; gap: 16rpx; align-items: center; margin-bottom: 16rpx; }
 .stamp-square { width: 72rpx; height: 72rpx; background: #2563eb; border-radius: 12rpx; }
+.stamp-square.is-do { background: #f59e0b; border-radius: 50%; }
+.stamp-square.is-combo { background: linear-gradient(90deg, #2563eb 50%, #f59e0b 50%); border-radius: 36rpx 12rpx 12rpx 36rpx; }
 .rt { display: block; font-size: 28rpx; font-weight: 600; }
 .rs { display: block; margin-top: 6rpx; font-size: 22rpx; color: #6b7280; }
 .kv text { display: block; font-size: 24rpx; color: #374151; line-height: 1.8; }
@@ -436,6 +632,17 @@ async function onConfirm() {
 }
 .tip {
   display: block; font-size: 22rpx; color: #92400e; line-height: 1.6;
+}
+.tip.err { color: #dc2626; }
+.link-tip { color: #2563eb; text-decoration: underline; }
+.scene-pick {
+  margin: 16rpx 0 0;
+  padding: 16rpx 20rpx;
+  border: 1rpx solid #d1d5db;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  color: #1f2937;
+  background: #fff;
 }
 .edit .inp {
   height: 76rpx; background: #f9fafb; border: 2rpx solid #e5e7eb; border-radius: 12rpx;

@@ -1,5 +1,5 @@
 {
-    "name" : "淮来学长",
+    "name" : "淮来学长ZZE",
     "appid" : "__UNI__HAILAIXUEZHANG",
     "description" : "伴随式学生成长评价系统",
     "versionName" : "1.0.0",
@@ -7,6 +7,7 @@
     "transformPx" : false,
     /* 5+App特有相关 */
     "app-plus" : {
+        "mergeVirtualHostAttributes" : true,
         "usingComponents" : true,
         "nvueStyleCompiler" : "uni-app",
         "compilerVersion" : 3,
@@ -65,7 +66,7 @@
     "mp-toutiao" : {
         "usingComponents" : true
     },
-    "uniStatistics": {  
+    "uniStatistics": {
         "enable": false
     },
     "vueVersion" : "3"

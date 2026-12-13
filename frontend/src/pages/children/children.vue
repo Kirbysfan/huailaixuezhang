@@ -40,6 +40,7 @@
       <input v-model="form.card" class="inp" placeholder="记录卡编号" />
       <button class="btn" :loading="loading" @click="submit">确认添加</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

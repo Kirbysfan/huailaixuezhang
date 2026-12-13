@@ -1,6 +1,7 @@
 <template>
   <view class="page">
     <text class="tip">正在进入商城…</text>
+    <copyright-footer />
   </view>
 </template>
 

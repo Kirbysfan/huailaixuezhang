@@ -37,8 +37,10 @@
           @click="selectStamp('combo')"
         >
           <view class="mini-combo">
-            <view class="mini-square green" />
-            <view class="mini-round green" />
+            <view class="mini-combo-box">
+              <view class="mini-combo-arc l" />
+              <view class="mini-combo-arc r" />
+            </view>
           </view>
           <text class="type-name">知行对章</text>
           <text class="type-desc">深度融合</text>
@@ -51,6 +53,10 @@
       <text class="block-title">印章编码</text>
       <view class="preview-wrap">
         <view class="big-stamp" :class="stampClass">
+          <view v-if="stampType === 'combo'" class="combo-art">
+            <view class="combo-semi l" />
+            <view class="combo-semi r" />
+          </view>
           <view class="center" :class="{ locked: !isTeacher }" @click="onCenterTap">{{ centerText }}</view>
           <view class="corner tl" @click="openPicker('tl')">{{ codes.tl }}</view>
           <view class="corner tr" @click="openPicker('tr')">{{ codes.tr }}</view>
@@ -83,7 +89,7 @@
     <!-- 行章说明（可手动盖） -->
     <view class="block" v-if="stampType === 'do'">
       <text class="block-title">行章（手动可盖）</text>
-      <text class="hint">黄色圆章，1 枚基础 1XE；下方选叠数，按枚数累计，最高三叠</text>
+      <text class="hint">黄色圆章，1 枚基础 1XE；先选授予场景，叠数按标准自动带出（单枚「日常进阶」为进阶章，不计当量）</text>
     </view>
 
     <!-- 叠章 -->
@@ -101,6 +107,35 @@
         </view>
       </view>
       <text class="hint">{{ stackHint }}</text>
+    </view>
+
+    <!-- 授予场景（行章 / 知行对章）：《知行对章盖印通用技术标准》 -->
+    <view class="block" v-if="stampType !== 'know'">
+      <view class="row-between">
+        <text class="block-title">授予场景</text>
+        <text class="soft">{{ stampType === 'combo' ? '仅用于重大节点' : '进阶 / 荣誉 / 阶段达成' }}</text>
+      </view>
+      <view class="tags">
+        <view
+          v-for="s in sceneOptions"
+          :key="s.code"
+          class="tag"
+          :class="{ active: sceneCode === s.code }"
+          @click="selectScene(s.code)"
+        >
+          {{ s.name }}
+        </view>
+      </view>
+      <text v-if="currentScene" class="hint">{{ currentScene.basis }}</text>
+      <view v-if="currentScene && (currentScene.evidence === 'streak' || currentScene.evidence === 'improve')" class="scene-row">
+        <text class="scene-label">关联观测点</text>
+        <input v-model="sceneRefText" class="scene-input" placeholder="如 7-3-1" maxlength="7" />
+        <text class="soft">{{ sceneEvText }}</text>
+      </view>
+      <view v-if="currentScene && currentScene.evidence === 'project'" class="scene-row">
+        <text class="scene-label">项目持续天数</text>
+        <input v-model="projectDaysText" class="scene-input" type="number" placeholder="天" maxlength="4" />
+      </view>
     </view>
 
     <!-- AI 识别编码：对话 / 记录 / 语音 -->
@@ -159,6 +194,9 @@
     <view class="value-card">
       <text class="value-label">当量预览</text>
       <text class="value-text">{{ valuePreview }}</text>
+      <text v-if="codeMeaning" class="value-code">{{ codeMeaning }}</text>
+      <text v-for="(w, i) in ruleCheck.warnings" :key="'w' + i" class="value-warn">· {{ w }}</text>
+      <text v-for="(e, i) in ruleCheck.errors" :key="'e' + i" class="value-err">· {{ e }}</text>
     </view>
 
     <button class="submit" :loading="saving" @click="confirmStamp">确认盖章</button>
@@ -194,11 +232,12 @@
         </view>
       </view>
     </view>
+    <copyright-footer />
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { requireLogin } from '@/services/auth'
 import { getCurrentChild } from '@/services/childRepo'
@@ -206,6 +245,15 @@ import { dimNameOf } from '@/constants/dimensions'
 import { bumpActiveGoals } from '@/services/goalRepo'
 import { pushMessage } from '@/services/messageRepo'
 import { listStampsByOwner, saveStamp } from '@/services/stampRepo'
+import { commitZzeStamp, prepareZzeStamp, previewEquivalent, sceneEvidenceFor } from '@/services/zzeStats'
+import {
+  normalizeStamp,
+  sceneDef,
+  scenesFor,
+  stampTypeDef,
+  type SceneCode,
+  type SceneEvidence,
+} from '@/algorithm/zze'
 import type { ChildRow } from '@/types/user'
 
 type StampType = 'know' | 'do' | 'combo'
@@ -247,9 +295,10 @@ const childSub = computed(() => {
 })
 
 const codeStore = reactive<Record<StampType, Record<Corner, number>>>({
-  know: { tl: 1, tr: 2, bl: 3, br: 4 },
-  do: { tl: 1, tr: 2, bl: 3, br: 4 },
-  combo: { tl: 1, tr: 2, bl: 3, br: 4 },
+  // 右下为扩展位，当前体系恒为 0
+  know: { tl: 1, tr: 1, bl: 1, br: 0 },
+  do: { tl: 0, tr: 0, bl: 0, br: 0 },
+  combo: { tl: 0, tr: 0, bl: 0, br: 0 },
 })
 
 const codes = computed(() => codeStore[stampType.value])
@@ -273,14 +322,90 @@ const canStack = computed(() => {
   return knowKind.value === '正向章'
 })
 
+/** 统计端：教师盖章计学校端；家长盖章计家庭端（家庭端不参与学校统计） */
+const statsSide = computed(() => (isTeacher.value ? 'school' : 'family') as 'school' | 'family')
+
+// ── 授予场景 ──
+const sceneCode = ref<SceneCode | ''>('promotion')
+const sceneRefText = ref('')
+const projectDaysText = ref('')
+const sceneEv = ref<SceneEvidence>({})
+const sceneOptions = computed(() =>
+  stampType.value === 'know' ? [] : scenesFor(statsSide.value, stampType.value === 'do' ? 'X' : 'D'),
+)
+const currentScene = computed(() => (stampType.value === 'know' ? undefined : sceneDef(sceneCode.value)))
+const sceneRef = computed(() => {
+  const m = /^\s*([1-7])\D*(\d)\D*(\d)\s*$/.exec(sceneRefText.value)
+  return m ? { i: Number(m[1]), j: Number(m[2]), k: Number(m[3]) } : undefined
+})
+const projectDays = computed(() =>
+  projectDaysText.value === '' ? undefined : Math.max(0, Number(projectDaysText.value) || 0),
+)
+const sceneEvText = computed(() => {
+  const ev = sceneEv.value
+  if (!currentScene.value || !sceneRef.value) return ''
+  if (currentScene.value.evidence === 'streak') return ev.streakDays != null ? `已连续 ${ev.streakDays} 天` : ''
+  if (ev.improveDays == null) return '该观测点暂无改进章'
+  return `改进后已稳定 ${ev.improveDays} 天`
+})
+
+function selectScene(code: SceneCode) {
+  sceneCode.value = code
+  const def = sceneDef(code)
+  if (!def) return
+  // 场景决定章型：按标准自动选叠数，仍可手动改（改了会提示核对）
+  const t = def.stampType
+  stackKind.value = t.endsWith('d3') ? '三叠章' : t.endsWith('d2') ? '二叠章' : '无'
+}
+
+/** 场景依据随场景 / 观测点实时刷新（连续天数、闭环天数来自盖章记录） */
+watch(
+  [sceneCode, sceneRef, projectDays, () => child.value?.Id, statsSide],
+  async () => {
+    const def = currentScene.value
+    if (!def?.evidence) {
+      sceneEv.value = {}
+      return
+    }
+    const input = { scene: sceneCode.value, ref: sceneRef.value, projectDays: projectDays.value }
+    if (!child.value || def.evidence === 'project') {
+      sceneEv.value = { ref: sceneRef.value, projectDays: projectDays.value }
+      return
+    }
+    sceneEv.value = await sceneEvidenceFor(
+      { child: child.value, side: statsSide.value, demo: String(ownerId.value).startsWith('demo_') },
+      input,
+    )
+  },
+)
+
+/** 本地实时规则校验（ZZE 算法规范化：章型 + 编码字典 + 行/对章不读编码 + 授予场景） */
+const ruleCheck = computed(() => {
+  const c = codes.value
+  const isKnow = stampType.value === 'know'
+  return normalizeStamp({
+    side: statsSide.value,
+    legacy: { stampType: stampType.value, knowKind: knowKind.value, stackKind: stackKind.value },
+    corners: { tl: c.tl, tr: c.tr, bl: c.bl, br: c.br },
+    scene: isKnow ? '' : sceneCode.value,
+    sceneEvidence: isKnow ? undefined : { ...sceneEv.value, ref: sceneRef.value, projectDays: projectDays.value },
+  })
+})
+
+const codeMeaning = computed(() => {
+  const info = ruleCheck.value.codeCheck?.info
+  if (!info) return ''
+  return `${ruleCheck.value.c} · ${info.dimName} / ${info.indicatorName}：${info.pointText}`
+})
+
+/** 当量预览：按 ZZE 公式（默认参数 α=1、k1=k2=10）算出本次单条当量 */
 const valuePreview = computed(() => {
-  const mul = stackKind.value === '三叠章' ? 3 : stackKind.value === '二叠章' ? 2 : 1
-  // 统一成「+N 单位」：DE=知行对章、XE=行章、ZE=知章，不再写“XX当量”中文注解
-  if (stampType.value === 'combo') return `+${mul} DE`
-  if (stampType.value === 'do') return `+${mul} XE`
-  if (knowKind.value === '引导章') return '不计当量（引导章）'
-  if (knowKind.value === '改进章') return `+${2 * mul} ZE`
-  return `+${mul} ZE`
+  const ns = ruleCheck.value
+  const def = stampTypeDef(ns.stampType)
+  if (ns.isPromotion) return `${def.name} · 进阶章，系统外奖励不计当量`
+  if (ns.stampType === 'Zyd') return `${def.name} · 不计当量（只计频次）`
+  const { value, unit } = previewEquivalent(ns)
+  return `${def.name} · +${value} ${unit}`
 })
 
 const pickerTitle = computed(() => {
@@ -334,16 +459,24 @@ async function reloadRecords() {
   }))
 }
 
+/** 旧流水表 value_num：仅用于列表展示与激励目标进度，统计不再读取它 */
 function valueNumOf(): number {
-  if (stampType.value === 'combo') {
-    return stackKind.value === '三叠章' ? 3 : stackKind.value === '二叠章' ? 2 : 1
-  }
-  if (stampType.value === 'do') {
-    return stackKind.value === '三叠章' ? 3 : stackKind.value === '二叠章' ? 2 : 1
-  }
-  if (knowKind.value === '引导章') return 0
-  if (knowKind.value === '改进章') return 2
-  return stackKind.value === '三叠章' ? 3 : stackKind.value === '二叠章' ? 2 : 1
+  const ns = ruleCheck.value
+  if (ns.isPromotion) return 0
+  return previewEquivalent(ns).value
+}
+
+function confirmModal(content: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    uni.showModal({
+      title: '请确认盖章信息',
+      content,
+      confirmText: '仍然盖章',
+      cancelText: '返回修改',
+      success: (r) => resolve(!!r.confirm),
+      fail: () => resolve(false),
+    })
+  })
 }
 
 function selectStamp(type: StampType) {
@@ -352,6 +485,12 @@ function selectStamp(type: StampType) {
     knowKind.value = '正向章'
   }
   if (!canStack.value) stackKind.value = '无'
+  // 行章默认「日常进阶」；知行对章不给默认，须选重大节点场景
+  if (type === 'do') selectScene('promotion')
+  else if (type === 'combo') {
+    sceneCode.value = ''
+    stackKind.value = '无'
+  }
 }
 
 function selectKnowKind(kind: KnowKind) {
@@ -495,6 +634,34 @@ async function confirmStamp() {
   const code = `${c.tl}${c.tr}${c.bl}${c.br}`
   saving.value = true
   try {
+    // ① ZZE 算法规范化（含改进章查找引导章）
+    const sc = { child: child.value, user, side: statsSide.value, source: 'virtual' as const }
+    const isKnow = stampType.value === 'know'
+    const ns = await prepareZzeStamp(sc, {
+      legacy: { stampType: stampType.value, knowKind: knowKind.value, stackKind: stackKind.value },
+      corners: { tl: c.tl, tr: c.tr, bl: c.bl, br: c.br },
+      scene: isKnow ? '' : sceneCode.value,
+      ref: isKnow ? undefined : sceneRef.value,
+      projectDays: isKnow ? undefined : projectDays.value,
+    })
+    if (!ns.ok) {
+      uni.showModal({ title: '无法盖章', content: ns.errors.join('\n'), showCancel: false })
+      return
+    }
+    if (ns.needsConfirm && !(await confirmModal(ns.warnings.join('\n')))) return
+    // ② 写入七段式原始记录（统计唯一数据源）
+    try {
+      const sceneNote = ns.scene ? `【${sceneDef(ns.scene)?.name}${ns.sceneRef ? ' ' + ns.sceneRef : ''}】` : ''
+      await commitZzeStamp(sc, ns, { note: sceneNote + note.value })
+    } catch (e: any) {
+      uni.showModal({
+        title: 'ZZE 记录写入失败',
+        content: `${e?.message || e}\n请确认 PMIS 已建表 test_table_hlxz_zze_record`,
+        showCancel: false,
+      })
+      return
+    }
+    // ③ 旧流水表（列表 / 目标进度用）
     await saveStamp({
       ownerId: user.id,
       ownerRole: 'parent',
@@ -540,6 +707,26 @@ async function confirmStamp() {
 </script>
 
 <style scoped>
+.scene-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  flex-wrap: wrap;
+}
+.scene-label {
+  font-size: 24rpx;
+  color: #374151;
+}
+.scene-input {
+  width: 180rpx;
+  height: 60rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid #d1d5db;
+  border-radius: 12rpx;
+  font-size: 26rpx;
+  background: #fff;
+}
 .page {
   min-height: 100vh;
   background: #f5f7fa;
@@ -610,33 +797,37 @@ async function confirmStamp() {
 .mini-square {
   width: 48rpx;
   height: 48rpx;
+  box-sizing: border-box;
   border: 4rpx solid #2563eb;
   margin: 0 auto 12rpx;
 }
-.mini-square.green {
-  border-color: #10b981;
-}
 .mini-combo {
-  height: 56rpx;
+  width: 48rpx;
+  height: 48rpx;
+  margin: 0 auto 12rpx;
+}
+.mini-combo-box {
   position: relative;
-  margin-bottom: 8rpx;
+  width: 48rpx;
+  height: 48rpx;
+  box-sizing: border-box;
+  border: 4rpx solid #10b981;
+  overflow: hidden;
 }
-.mini-combo .mini-square {
+.mini-combo-arc {
   position: absolute;
-  left: 50%;
-  top: 4rpx;
-  transform: translateX(-50%);
-  margin: 0;
-}
-.mini-round {
+  top: 0;
   width: 40rpx;
   height: 40rpx;
+  box-sizing: border-box;
   border: 4rpx solid #10b981;
   border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 8rpx;
-  transform: translateX(-50%);
+}
+.mini-combo-arc.l {
+  left: -20rpx;
+}
+.mini-combo-arc.r {
+  left: 20rpx;
 }
 .mini-round-solo {
   width: 48rpx;
@@ -677,17 +868,29 @@ async function confirmStamp() {
 .big-stamp.combo {
   border-color: #10b981;
 }
-.big-stamp.combo::after {
-  content: '';
+.combo-art {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 85%;
-  height: 85%;
-  border-radius: 50%;
-  border: 6rpx solid #10b981;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
   pointer-events: none;
+}
+.combo-semi {
+  position: absolute;
+  top: 0;
+  width: 360rpx;
+  height: 360rpx;
+  box-sizing: border-box;
+  border: 6rpx solid #10b981;
+  border-radius: 50%;
+}
+.combo-semi.l {
+  left: -180rpx;
+}
+.combo-semi.r {
+  left: 180rpx;
 }
 .center {
   position: absolute;
@@ -812,6 +1015,7 @@ async function confirmStamp() {
   padding: 28rpx;
   margin-bottom: 20rpx;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
 }
@@ -823,6 +1027,22 @@ async function confirmStamp() {
   font-size: 30rpx;
   font-weight: 700;
   color: #2563eb;
+}
+.value-code,
+.value-warn,
+.value-err {
+  display: block;
+  width: 100%;
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #6b7280;
+}
+.value-warn {
+  color: #b45309;
+}
+.value-err {
+  color: #dc2626;
 }
 .submit {
   height: 88rpx;

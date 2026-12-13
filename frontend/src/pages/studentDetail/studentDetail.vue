@@ -64,6 +64,7 @@
     <button v-if="isParent" class="btn ghost" @click="setCurrent"
       >设为当前查看</button
     >
+    <copyright-footer />
   </view>
 </template>
 
@@ -80,6 +81,7 @@ import {
 import { getUserPrefs } from '@/services/prefsRepo'
 import { listStampsByChild } from '@/services/stampRepo'
 import type { ChildRow } from '@/types/user'
+import { zzeByChildren } from '@/services/zzeStats'
 
 interface RecentRow {
   subject: string
@@ -214,9 +216,12 @@ onLoad(async (query) => {
   }
 
   const stamps = await listStampsByChild(found.Id)
-  know.value = stamps.filter((s) => s.stamp_type !== 'combo').length
-  combo.value = stamps.filter((s) => s.stamp_type === 'combo').length
-  total.value = stamps.reduce((sum, s) => sum + (Number(s.value_num) || 0), 0)
+  // 统计数字由 ZZE 算法实时计算（学校端）；最近记录列表仍读旧流水表
+  const zr = (await zzeByChildren([found], undefined, 'school')).get(String(found.Id))
+  const ct = zr?.countByType
+  know.value = ct ? ct.Z + ct.Zd2 + ct.Zd3 + ct.Zyd + ct.Zgj + ct.X + ct.Xd2 + ct.Xd3 : 0
+  combo.value = ct ? ct.D + ct.Dd2 + ct.Dd3 : 0
+  total.value = zr?.ZZE ?? 0
   recent.value = stamps
     .filter((s) => withinDays(String(s.created_at || ''), 7))
     .slice(0, 8)

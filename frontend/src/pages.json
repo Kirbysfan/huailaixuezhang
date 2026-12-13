@@ -1,62 +1,295 @@
 {
+  "easycom": {
+    "autoscan": true,
+    // 注意一定要放在custom里，否则无效，https://ask.dcloud.net.cn/question/131175
+    "custom": {
+      "^u--(.*)": "uview-plus/components/u-$1/u-$1.vue",
+      "^up-(.*)": "uview-plus/components/u-$1/u-$1.vue",
+      "^u-([^-].*)": "uview-plus/components/u-$1/u-$1.vue"
+    }
+  },
   "pages": [
-    { "path": "pages/splash/splash", "style": { "navigationStyle": "custom" } },
-    { "path": "pages/login/login", "style": { "navigationStyle": "custom" } },
+    {
+      "path": "pages/splash/splash",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/login/login",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
     {
       "path": "pages/register/register",
       "style": {
-        "navigationBarTitleText": "家长注册",
+        "navigationBarTitleText": "ZZE教育评价体系",
         "navigationBarBackgroundColor": "#DBE7FF",
         "backgroundColor": "#EEF2F7"
       }
     },
-    { "path": "pages/home/home", "style": { "navigationBarTitleText": "首页", "navigationBarBackgroundColor": "#2563EB", "navigationBarTextStyle": "white" } },
-    { "path": "pages/scan/scan", "style": { "navigationBarTitleText": "印章采集", "navigationBarBackgroundColor": "#FFFFFF" } },
-    { "path": "pages/report/report", "style": { "navigationBarTitleText": "成长评价报告", "navigationBarBackgroundColor": "#FFFFFF" } },
-    { "path": "pages/mall/mall", "style": { "navigationBarTitleText": "周边商城", "navigationBarBackgroundColor": "#FFFFFF" } },
+    {
+      "path": "pages/home/home",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "",
+        "navigationBarBackgroundColor": "#2563EB",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/ai/ai",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/scan/scan",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/report/report",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/mall/mall",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
     {
       "path": "pages/mine/mine",
       "style": {
-        "navigationBarTitleText": "我的",
+        "navigationBarTitleText": "ZZE教育评价体系",
         "navigationBarBackgroundColor": "#2563EB",
         "navigationBarTextStyle": "white",
         "backgroundColor": "#F3F4F6"
       }
     },
-    { "path": "pages/mallGate/mallGate", "style": { "navigationBarTitleText": "进入周边商城" } },
-    { "path": "pages/code/code", "style": { "navigationBarTitleText": "评价编码表" } },
-    { "path": "pages/stamp/stamp", "style": { "navigationBarTitleText": "虚拟盖章" } },
-    { "path": "pages/message/message", "style": { "navigationBarTitleText": "消息通知" } },
-    { "path": "pages/children/children", "style": { "navigationBarTitleText": "我的孩子" } },
+    {
+      "path": "pages/mallGate/mallGate",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/code/code",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/stamp/stamp",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/message/message",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/children/children",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
     {
       "path": "pages/classOverview/classOverview",
       "style": {
-        "navigationBarTitleText": "班级概览",
+        "navigationBarTitleText": "ZZE教育评价体系",
         "navigationBarBackgroundColor": "#2563EB",
         "navigationBarTextStyle": "white"
       }
     },
-    { "path": "pages/studentManage/studentManage", "style": { "navigationBarTitleText": "学生管理" } },
-    { "path": "pages/studentDetail/studentDetail", "style": { "navigationBarTitleText": "学生详情" } },
-    { "path": "pages/teacher/teacher", "style": { "navigationBarTitleText": "教师管理" } },
-    { "path": "pages/order/order", "style": { "navigationBarTitleText": "我的订单" } },
-    { "path": "pages/payment/payment", "style": { "navigationBarTitleText": "上传支付凭证" } },
-    { "path": "pages/settings/settings", "style": { "navigationBarTitleText": "设置" } },
-    { "path": "pages/profile/profile", "style": { "navigationBarTitleText": "个人资料" } },
-    { "path": "pages/password/password", "style": { "navigationBarTitleText": "修改密码" } },
-    { "path": "pages/help/help", "style": { "navigationBarTitleText": "帮助中心" } },
-    { "path": "pages/about/about", "style": { "navigationBarTitleText": "关于我们" } },
-    { "path": "pages/referral/referral", "style": { "navigationBarTitleText": "我的推荐" } },
-    { "path": "pages/goals/goals", "style": { "navigationBarTitleText": "激励目标" } },
-    { "path": "pages/notify/notify", "style": { "navigationBarTitleText": "消息通知设置" } },
-    { "path": "pages/privacy/privacy", "style": { "navigationBarTitleText": "隐私设置" } },
-    { "path": "pages/legal/legal", "style": { "navigationBarTitleText": "协议" } },
-    { "path": "pages/shop/shop", "style": { "navigationBarTitleText": "商品详情" } },
-    { "path": "pages/catalog/catalog", "style": { "navigationBarTitleText": "全部商品" } }
+    {
+      "path": "pages/studentManage/studentManage",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/studentDetail/studentDetail",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/teacher/teacher",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/order/order",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/payment/payment",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/settings/settings",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/password/password",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/help/help",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/about/about",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/zzeParams/zzeParams",
+      "style": {
+        "navigationBarTitleText": "ZZE 参数设置",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/systemGuide/systemGuide",
+      "style": {
+        "navigationBarTitleText": "体系说明",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/referral/referral",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/goals/goals",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/notify/notify",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/privacy/privacy",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/legal/legal",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/shop/shop",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/catalog/catalog",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系"
+      }
+    },
+    {
+      "path": "pages/dims/dims",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/zze/zze",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "navigationBarBackgroundColor": "#FFFFFF"
+      }
+    },
+    {
+      "path": "pages/dims/ring",
+      "style": {
+        "navigationBarTitleText": "ZZE教育评价体系",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/stamp/estamp",
+      "style": {
+        "navigationBarTitleText": "电子章",
+        "enablePullDownRefresh": false,
+        "navigationStyle": "custom"
+        //        "navigationBarTitleText": ""
+      }
+    },
+    {
+      "path": "pages/stamp/choose",
+      "style": {
+        "navigationBarTitleText": "请选择",
+        "enablePullDownRefresh": false,
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/stamp/record",
+      "style": {
+        "navigationBarTitleText": "记录册",
+        "enablePullDownRefresh": false,
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/stamp/record_data",
+      "style": {
+        "navigationBarTitleText": "数据录入",
+        "enablePullDownRefresh": false,
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "black"
+      }
+    }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "淮安学长",
+    "navigationBarTitleText": "ZZE教育评价体系",
     "navigationBarBackgroundColor": "#FFFFFF",
     "backgroundColor": "#F9FAFB"
   },
@@ -67,61 +300,100 @@
     "borderStyle": "black",
     "list": [
       {
-        "pagePath": "pages/home/home",
+        "visible": false,
         "text": "首页",
-        /* #ifdef H5 */
+        "pagePath": "pages/dims/ring",
+        "style": {
+          "navigationBarTitleText": "ZZE教育评价体系",
+          "navigationBarBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "visible": false,
+        "text": "首页",
+        "pagePath": "pages/dims/dims",
+        "style": {
+          "navigationBarTitleText": "ZZE教育评价体系",
+          "navigationBarBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "visible": false,
+        "text": "首页",
+        "pagePath": "pages/zze/zze",
+        "style": {
+          "navigationBarTitleText": "ZZE教育评价体系",
+          "navigationBarBackgroundColor": "#FFFFFF"
+        }
+      },
+      {
+        "pagePath": "pages/home/home",
+        "text": "首页"
+        /* #ifdef H5 */,
         "iconPath": "/static/tab-home.png",
         "selectedIconPath": "/static/tab-home-active.png"
         /* #endif */
-        /* #ifndef H5 */
+        /* #ifndef H5 */,
         "iconPath": "static/tab-home.png",
         "selectedIconPath": "static/tab-home-active.png"
         /* #endif */
       },
+      //      {
+      //        "pagePath": "pages/ai/ai",
+      //        "text": "AI互动"
+      //        /* #ifdef H5 */,
+      //        "iconPath": "/static/tab-ai.png",
+      //        "selectedIconPath": "/static/tab-ai-active.png"
+      //        /* #endif */
+      //        /* #ifndef H5 */,
+      //        "iconPath": "static/tab-ai.png",
+      //        "selectedIconPath": "static/tab-ai-active.png"
+      //        /* #endif */
+      //      },
       {
         "pagePath": "pages/scan/scan",
-        "text": "采集",
-        /* #ifdef H5 */
+        "text": "采集"
+        /* #ifdef H5 */,
         "iconPath": "/static/tab-scan.png",
         "selectedIconPath": "/static/tab-scan-active.png"
         /* #endif */
-        /* #ifndef H5 */
+        /* #ifndef H5 */,
         "iconPath": "static/tab-scan.png",
         "selectedIconPath": "static/tab-scan-active.png"
         /* #endif */
       },
       {
+        "pagePath": "pages/stamp/estamp",
+        "text": "电子章"
+        /* #ifdef H5 */,
+        "iconPath": "/static/tab-collect.png",
+        "selectedIconPath": "/static/tab-collect-active.png"
+        /* #endif */
+        /* #ifndef H5 */,
+        "iconPath": "static/tab-collect.png",
+        "selectedIconPath": "static/tab-collect-active.png"
+        /* #endif */
+      },
+      {
         "pagePath": "pages/report/report",
-        "text": "报告",
-        /* #ifdef H5 */
+        "text": "评价与报告"
+        /* #ifdef H5 */,
         "iconPath": "/static/tab-report.png",
         "selectedIconPath": "/static/tab-report-active.png"
         /* #endif */
-        /* #ifndef H5 */
+        /* #ifndef H5 */,
         "iconPath": "static/tab-report.png",
         "selectedIconPath": "static/tab-report-active.png"
         /* #endif */
       },
       {
-        "pagePath": "pages/mall/mall",
-        "text": "商城",
-        /* #ifdef H5 */
-        "iconPath": "/static/tab-mall.png",
-        "selectedIconPath": "/static/tab-mall-active.png"
-        /* #endif */
-        /* #ifndef H5 */
-        "iconPath": "static/tab-mall.png",
-        "selectedIconPath": "static/tab-mall-active.png"
-        /* #endif */
-      },
-      {
         "pagePath": "pages/mine/mine",
-        "text": "我的",
-        /* #ifdef H5 */
+        "text": "我的"
+        /* #ifdef H5 */,
         "iconPath": "/static/tab-mine.png",
         "selectedIconPath": "/static/tab-mine-active.png"
         /* #endif */
-        /* #ifndef H5 */
+        /* #ifndef H5 */,
         "iconPath": "static/tab-mine.png",
         "selectedIconPath": "static/tab-mine-active.png"
         /* #endif */

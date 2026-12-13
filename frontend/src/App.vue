@@ -17,6 +17,8 @@ function fixH5TabBarIcons() {
         index,
         iconPath: `/static/${off}.png`,
         selectedIconPath: `/static/${on}.png`,
+        // 登录页等非 TabBar 页调用会失败，属正常情况，不抛未处理的 Promise
+        fail: () => {},
       })
     } catch (e) {
       console.warn('[tabBar]', e)
@@ -26,7 +28,7 @@ function fixH5TabBarIcons() {
 }
 
 onLaunch(() => {
-  console.log('淮安学长 App Launch')
+  console.log('淮来学长ZZE App Launch')
   fixH5TabBarIcons()
 })
 onShow(() => {
@@ -38,7 +40,8 @@ onHide(() => {
 })
 </script>
 
-<style>
+<style lang="scss">
+@import "uview-plus/index.scss";
 page {
   background-color: #f9fafb;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
@@ -97,5 +100,47 @@ page {
   inset: 6rpx;
   border: 4rpx solid #10b981;
   border-radius: 50%;
+}
+.safe-fixed-bottom {
+  position: fixed;
+  z-index: 10;
+  bottom: 0;
+  left: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100vw;
+  height: 120rpx;
+  height: calc(120rpx + constant(safe-area-inset-bottom));
+  height: calc(120rpx + env(safe-area-inset-bottom));
+  background: #fff;
+
+  // box-shadow: 0rpx -8rpx 20rpx 2rpx rgba(0, 0, 0, 0.06);
+  box-shadow: 0rpx -4rpx 10rpx 1rpx rgba(0,0,0,0.06);
+  padding: 20rpx 20rpx;
+  padding-bottom: 20rpx;
+  padding-bottom: calc(20rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+}
+.flex {
+  display: flex;
+  align-items: center;
+}
+.flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.flex-start {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+.flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 </style>

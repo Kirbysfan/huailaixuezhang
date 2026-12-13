@@ -1,14 +1,14 @@
 <template>
   <view class="page">
     <view class="brand">
-      <view class="logo" />
-      <text class="name">淮安学长</text>
+      <image class="logo-img" src="/static/logo-zze-dark.png" mode="aspectFit" />
+      <text class="name">淮来学长ZZE</text>
       <text class="ver">v1.0.0</text>
     </view>
     <view class="card">
       <text class="title">产品介绍</text>
       <text class="p">
-        「淮安学长」是基于多模态实体标识技术的伴随式学生成长评价系统，通过「知章 - 行章 - 知行对章」三阶评价体系，实现教育评价数据的无感采集、智能分析与增值评价。
+        「淮来学长ZZE」是基于多模态实体标识技术的伴随式学生成长评价系统，通过「知章 - 行章 - 知行对章」三阶评价体系，实现教育评价数据的无感采集、智能分析与增值评价。
       </text>
     </view>
     <view class="card">
@@ -22,6 +22,7 @@
       <text class="li link" @click="call">客服电话：{{ phoneLabel }}</text>
       <text class="li">公司地址：江苏省淮安市</text>
     </view>
+    <copyright-footer />
   </view>
 </template>
 
@@ -44,9 +45,8 @@ function call() {
 <style scoped>
 .page { min-height: 100vh; background: #f9fafb; padding: 24rpx; }
 .brand { align-items: center; display: flex; flex-direction: column; padding: 48rpx 0; }
-.logo {
-  width: 120rpx; height: 120rpx; border: 10rpx solid #2563eb; transform: rotate(45deg);
-  border-radius: 16rpx; margin-bottom: 36rpx;
+.logo-img {
+  width: 120rpx; height: 137rpx; margin-bottom: 32rpx;
 }
 .name { font-size: 40rpx; font-weight: 700; color: #111827; }
 .ver { margin-top: 8rpx; font-size: 24rpx; color: #9ca3af; }

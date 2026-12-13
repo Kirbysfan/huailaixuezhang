@@ -21,6 +21,7 @@
       <input class="inp" v-model="form.phone" placeholder="联系电话" />
       <button class="btn" :loading="loading" @click="submit">确认添加</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

@@ -2,6 +2,7 @@
   <view class="page">
     <text class="h">{{ title }}</text>
     <text class="p" v-for="(p, i) in paragraphs" :key="i">{{ p }}</text>
+    <copyright-footer />
   </view>
 </template>
 

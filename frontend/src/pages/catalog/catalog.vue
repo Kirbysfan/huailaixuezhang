@@ -12,6 +12,7 @@
         </view>
       </view>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

@@ -12,6 +12,7 @@
       </view>
       <view class="badge" v-if="Number(m.is_read) !== 1" />
     </view>
+    <copyright-footer />
   </view>
 </template>
 

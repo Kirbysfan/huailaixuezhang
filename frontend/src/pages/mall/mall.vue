@@ -80,7 +80,7 @@
       <button class="btn" @click="goPayment">上传支付凭证</button>
     </view>
 
-    <AppTabBar />
+    <copyright-footer />
   </view>
 </template>
 

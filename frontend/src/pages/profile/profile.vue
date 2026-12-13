@@ -17,6 +17,7 @@
       </view>
       <button class="btn" :loading="loading" @click="onSave">保存修改</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

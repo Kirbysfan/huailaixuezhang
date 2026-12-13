@@ -93,6 +93,20 @@
       </view>
 
       <view class="card">
+        <view v-if="sessionRole === 'school'" class="item" @click="go('/pages/zzeParams/zzeParams')">
+          <view class="ico ico-indigo">
+            <text class="ico-txt">参</text>
+          </view>
+          <text class="label">ZZE 参数设置</text>
+          <text class="arrow">›</text>
+        </view>
+        <view class="item" @click="go('/pages/systemGuide/systemGuide')">
+          <view class="ico ico-indigo">
+            <text class="ico-txt">系</text>
+          </view>
+          <text class="label">体系说明</text>
+          <text class="arrow">›</text>
+        </view>
         <view class="item" @click="go('/pages/help/help')">
           <view class="ico ico-purple">
             <text class="ico-txt">?</text>
@@ -114,7 +128,7 @@
       </view>
     </view>
 
-    <AppTabBar />
+    <copyright-footer />
   </view>
 </template>
 

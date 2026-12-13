@@ -71,6 +71,7 @@
         s.hidden ? '—' : s.zze
       }}</text>
     </view>
+    <copyright-footer />
   </view>
 </template>
 
@@ -83,11 +84,9 @@ import {
   listChildrenByClassCode,
 } from '@/services/childRepo'
 import { listHiddenParentIds } from '@/services/prefsRepo'
-import {
-  listStampsByChild,
-  listStampsByTeacherStamp,
-} from '@/services/stampRepo'
+import { listStampsByTeacherStamp } from '@/services/stampRepo'
 import type { ChildRow } from '@/types/user'
+import { getStatsSide, zzeByChildren } from '@/services/zzeStats'
 
 interface Row {
   id: string
@@ -206,6 +205,10 @@ async function reload() {
       ? await listHiddenParentIds(children.map((c) => c.parent_id))
       : new Set<string>()
 
+    // ZZE 由算法实时计算：一次 GROUP BY child_id 取全部可见孩子的 Count(C,T)
+    const visible = children.filter((c) => !(isStaff && hiddenParents.has(String(c.parent_id))))
+    const zzeMap = await zzeByChildren(visible, undefined, isStaff ? 'school' : getStatsSide())
+
     const rows: Row[] = []
     for (const c of children) {
       const hidden = isStaff && hiddenParents.has(String(c.parent_id))
@@ -222,10 +225,11 @@ async function reload() {
         })
         continue
       }
-      const stamps = await listStampsByChild(c.Id, 200)
-      const know = stamps.filter((s) => s.stamp_type !== 'combo').length
-      const combo = stamps.filter((s) => s.stamp_type === 'combo').length
-      const zze = stamps.reduce((sum, s) => sum + (Number(s.value_num) || 0), 0)
+      const r = zzeMap.get(String(c.Id))
+      const ct = r?.countByType
+      const know = ct ? ct.Z + ct.Zd2 + ct.Zd3 + ct.Zyd + ct.Zgj + ct.X + ct.Xd2 + ct.Xd3 : 0
+      const combo = ct ? ct.D + ct.Dd2 + ct.Dd3 : 0
+      const zze = r?.ZZE ?? 0
       rows.push({
         id: String(c.Id),
         av: c.avatar_text || c.name.slice(0, 1),

@@ -1,0 +1,7 @@
+{
+  "permission": {
+    "external_directory": {
+      "D:\\HBuilderProjects\\huailaixuezhuang\\frontend\\src\\pages\\dims\\*": "allow"
+    }
+  }
+}

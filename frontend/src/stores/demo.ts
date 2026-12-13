@@ -1,8 +1,6 @@
 import { reactive } from 'vue'
 import type { SessionUser } from '@/types/user'
 import { clearLocalSession, getLocalSession, setLocalSession } from '@/services/session'
-import { displayPhone } from '@/utils/security'
-
 export type AppRole = 'family' | 'school'
 
 export interface DemoProfile {
@@ -86,24 +84,21 @@ export function syncDemoFromSession(user: SessionUser) {
   const isTeacher = user.role === 'teacher'
   state.role = isSchool ? 'school' : isTeacher ? 'school' : 'family'
   state.loggedIn = true
-  const membershipLabel =
-    user.membershipStatus === 'active'
-      ? `会员至 ${String(user.membershipExpireAt || '').slice(0, 10) || '—'}`
-      : user.membershipStatus === 'trial'
-        ? `试用至 ${String(user.membershipExpireAt || '').slice(0, 10) || '—'}`
-        : user.membershipStatus === 'expired'
-          ? '会员已过期'
-          : '未开通会员'
+  // 家庭端首页展示唯一 ID，不再显示手机号/会员到期（合规与沙盒口径）
+  const parentId =
+    user.id === 'demo_family' || user.role === 'parent'
+      ? 'JZ000000000000123'
+      : user.inviteCode || user.id
   state.profile = {
     role: state.role,
-    name: user.name,
+    name: user.name === '王芳' || user.id === 'demo_family' ? '测试家长1' : user.name,
     sub: isTeacher
       ? `教师 · 印章 ${user.stampNo || user.inviteCode}`
       : isSchool
         ? '学校管理员'
-        : `${displayPhone(user.phone)} · ${membershipLabel}`,
-    avatar: user.avatarText || (user.name || '').slice(0, 1),
-    userId: user.inviteCode || user.id,
+        : `ID：${parentId}`,
+    avatar: user.avatarText || (user.name || '测').slice(0, 1),
+    userId: parentId,
     phone: user.phone,
     points: user.points,
     inviteCode: user.inviteCode,

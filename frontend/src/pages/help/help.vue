@@ -20,6 +20,7 @@
       </view>
       <button class="btn ghost" @click="call">电话咨询 {{ phone }}</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

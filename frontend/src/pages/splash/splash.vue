@@ -1,11 +1,12 @@
 <template>
   <view class="splash">
     <view class="logo-wrap">
-      <view class="logo" />
+      <image class="logo-img" src="/static/logo-zze-light.png" mode="aspectFit" />
     </view>
-    <text class="name">淮安学长</text>
+    <text class="name">淮来学长ZZE</text>
     <text class="slogan">多模态伴随式成长评价系统</text>
     <text class="patent">专利号：20261083365.5</text>
+    <copyright-footer />
   </view>
 </template>
 
@@ -47,12 +48,9 @@ onLoad(() => {
   justify-content: center;
   margin-bottom: 40rpx;
 }
-.logo {
-  width: 72rpx;
-  height: 72rpx;
-  border: 8rpx solid #fff;
-  transform: rotate(45deg);
-  border-radius: 8rpx;
+.logo-img {
+  width: 80rpx;
+  height: 92rpx;
 }
 .name {
   color: #fff;

@@ -41,6 +41,7 @@
       <input class="inp" v-model="form.target" type="number" placeholder="目标当量，如 30" />
       <button class="btn" :loading="loading" @click="submit">保存目标</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

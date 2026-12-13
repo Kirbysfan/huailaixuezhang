@@ -22,6 +22,7 @@
       </button>
       <text class="foot">小程序不收款、不发货，登记只用于家长自己核对清单</text>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

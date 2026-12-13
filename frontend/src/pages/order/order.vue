@@ -20,6 +20,7 @@
         @click="preview(o.voucher_url)"
       />
     </view>
+    <copyright-footer />
   </view>
 </template>
 

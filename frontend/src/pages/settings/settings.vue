@@ -29,6 +29,7 @@
       </view>
     </view>
     <button class="logout" @click="onLogout">退出登录</button>
+    <copyright-footer />
   </view>
 </template>
 

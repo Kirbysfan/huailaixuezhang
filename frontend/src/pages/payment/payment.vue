@@ -21,6 +21,7 @@
     </view>
     <button class="btn ghost" @click="call">电话咨询客服</button>
     <button class="btn" :loading="loading" @click="submit">提交审核</button>
+    <copyright-footer />
   </view>
 </template>
 

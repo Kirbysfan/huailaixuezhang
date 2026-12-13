@@ -43,6 +43,7 @@
       <button class="btn" @click="goList">进入学生列表</button>
       <button class="btn ghost" @click="goScan">去采集盖章</button>
     </view>
+    <copyright-footer />
   </view>
 </template>
 

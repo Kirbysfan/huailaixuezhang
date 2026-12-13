@@ -1,7 +1,14 @@
-import { addChild, getCurrentChild, listChildrenByClassCode } from './childRepo'
-import { listStampsByChild, listStampsByOwner, saveStamp } from './stampRepo'
-import { DIMENSIONS, dimNameOf } from '@/constants/dimensions'
-import type { StampRow } from '@/types/user'
+/**
+ * 家长端成长报告：知行融合度、建议、班级排行
+ * 全部基于 ZZE 七段式原始记录 + 算法引擎实时计算（不再累加旧表 value_num）
+ */
+import { buildRawRecord, normalizeStamp } from '@/algorithm/zze'
+import { DIMENSIONS } from '@/constants/dimensions'
+import { buildExampleRecords } from '@/constants/zzeExample'
+import { resolvePeriod } from '@/constants/periodStats'
+import { getCurrentChild, listChildrenByClassCode } from './childRepo'
+import { saveZzeRecord } from './zzeRecordRepo'
+import { getStatsSide, loadPeriodStats, studentContextFromChild, zzeByChildren } from './zzeStats'
 
 export type ReportMode = 'month' | 'term' | 'dim'
 
@@ -16,52 +23,23 @@ export interface ReportBundle {
   ranks: { av: string; name: string; zze: string; me: boolean }[]
 }
 
-/**
- * 旧版本按「德育/智育…」手填维度，现已改为按编码第 1 位归类，此映射不再使用。
- * 保留注释是为了说明历史数据的口径差异：老记录若没有合法编码，不计入维度画像。
- */
-
-function monthKey(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '未知'
-  return `${d.getMonth() + 1}月`
-}
-
-/** 排序用：2026-05 */
-function monthSortKey(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '0000-00'
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  return `${y}-${m}`
-}
-
-function inRecentMonths(iso: string, monthsBack: number): boolean {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return false
-  const start = new Date()
-  start.setMonth(start.getMonth() - monthsBack)
-  start.setDate(1)
-  start.setHours(0, 0, 0, 0)
-  return d.getTime() >= start.getTime()
-}
-
-function filterByMode(rows: StampRow[], mode: ReportMode): StampRow[] {
-  // 月度：近 6 个月按月粒度；学期：近 6 个月；维度：全部
-  if (mode === 'month') return rows.filter((r) => inRecentMonths(r.created_at || '', 6))
-  if (mode === 'term') return rows.filter((r) => inRecentMonths(r.created_at || '', 6))
-  return rows
+/** 统计窗口：月度 = 本月；学期 / 维度 = 近 6 个月 */
+function rangeOf(mode: ReportMode) {
+  const month = resolvePeriod('本月')
+  if (mode === 'month') return month
+  const start = new Date(month.end.getFullYear(), month.end.getMonth() - 5, 1)
+  return { ...month, start }
 }
 
 async function buildClassRanks(
   ownerId: string | number,
   childName: string | undefined,
   myZze: number,
+  range: { start: Date; end: Date },
 ): Promise<ReportBundle['ranks']> {
-  const meName = childName ? `${childName}（我）` : '我'
   const me = {
     av: (childName || '我').slice(0, 1),
-    name: meName,
+    name: childName ? `${childName}（我）` : '我',
     zze: String(myZze),
     me: true,
   }
@@ -69,20 +47,18 @@ async function buildClassRanks(
     const child = await getCurrentChild(ownerId)
     const classCode = child?.class_code?.trim()
     if (!classCode) return [me]
-
-    const classmates = await listChildrenByClassCode(classCode)
-    const ranks: ReportBundle['ranks'] = []
-    for (const c of classmates.slice(0, 30)) {
-      const stamps = await listStampsByChild(c.Id, 200)
-      const zze = stamps.reduce((sum, s) => sum + (Number(s.value_num) || 0), 0)
-      const isMe = String(c.parent_id) === String(ownerId) && (!childName || c.name === childName)
-      ranks.push({
+    const classmates = (await listChildrenByClassCode(classCode)).slice(0, 60)
+    // 班级排行看学校端（家庭端不参与学校统计）
+    const zze = await zzeByChildren(classmates, range, 'school')
+    const ranks = classmates.map((c) => {
+      const isMe = String(c.Id) === String(child?.Id)
+      return {
         av: c.avatar_text || c.name.slice(0, 1),
         name: isMe ? `${c.name}（我）` : c.name,
-        zze: String(zze),
+        zze: String(zze.get(String(c.Id))?.ZZE ?? 0),
         me: isMe,
-      })
-    }
+      }
+    })
     ranks.sort((a, b) => Number(b.zze) - Number(a.zze))
     if (!ranks.some((r) => r.me)) ranks.unshift(me)
     return ranks.slice(0, 10)
@@ -96,206 +72,76 @@ export async function buildParentReport(
   childName?: string,
   mode: ReportMode = 'month',
 ): Promise<ReportBundle> {
-  let rows = await listStampsByOwner(ownerId, 300)
-  if (childName) {
-    rows = rows.filter((r) => !r.child_name || r.child_name === childName)
-  }
-  rows = filterByMode(rows, mode)
+  const range = rangeOf(mode)
+  const side = getStatsSide()
+  const snap = await loadPeriodStats({ ...range, preset: '自定义', days: 0 }, { side, withRate: false })
+  const r = snap.result
 
-  const monthSum: Record<string, number> = {}
-  const monthLabel: Record<string, string> = {}
-  const dimSum: Record<string, number> = {}
-  let know = 0
-  let doAct = 0
-  let combo = 0
-  let physical = 0
-  let totalZze = 0
-
-  rows.forEach((r: StampRow) => {
-    const sk = monthSortKey(r.created_at || '')
-    const m = monthKey(r.created_at || '')
-    if (!monthSum[sk]) {
-      monthSum[sk] = 0
-      monthLabel[sk] = m
-    }
-    const v = Number(r.value_num) || 0
-    monthSum[sk] += v
-    totalZze += v
-    if (r.stamp_type === 'combo') combo += 1
-    else if (r.stamp_type === 'do') doAct += 1
-    else know += 1
-    if (r.source === 'physical') physical += 1
-    // 维度不再看手填字段，一律按编码第 1 位归类；旧数据没有合法编码时不计维度
-    const dimName = dimNameOf(String(r.code_text || '').replace(/\D/g, '').charAt(0))
-    if (dimName) dimSum[dimName] = (dimSum[dimName] || 0) + v
-  })
-
-  const sortedKeys = Object.keys(monthSum).sort()
-  const keys = sortedKeys.slice(-6)
-  const months = keys.map((k) => monthLabel[k] || k)
-  let acc = 0
-  const growth = keys.map((k) => {
-    acc += monthSum[k] || 0
-    return acc
-  })
-  const rate = keys.map((k) => monthSum[k] || 0)
-
+  // 知行融合度：按三阶盖章次数占比（知 / 行 / 对）
+  const c = r?.countByType
+  const know = c ? c.Z + c.Zd2 + c.Zd3 + c.Zyd + c.Zgj : 0
+  const doAct = c ? c.X + c.Xd2 + c.Xd3 : 0
+  const combo = c ? c.D + c.Dd2 + c.Dd3 : 0
   const totalActs = Math.max(1, know + doAct + combo)
   const knowStrong = Math.round((know / totalActs) * 100)
   const doStrong = Math.round((doAct / totalActs) * 100)
   const balance = Math.max(0, 100 - knowStrong - doStrong)
 
-  const dimNames = DIMENSIONS.map((d) => d.name)
-  const maxDim = Math.max(1, ...Object.values(dimSum), 1)
-  let dims = dimNames.map((name) => ({
-    name,
-    me: Math.min(99, Math.round(((dimSum[name] || 0) / maxDim) * 90) || (dimSum[name] ? 40 : 15)),
-  }))
-  if (mode === 'dim') {
-    dims = [...dims].sort((a, b) => b.me - a.me)
+  const maxDim = Math.max(1, ...snap.dims.map((d) => d.value))
+  let dims = DIMENSIONS.map((d) => {
+    const v = snap.dims.find((x) => x.code === d.code)?.value || 0
+    return { name: d.name, me: v ? Math.max(10, Math.round((v / maxDim) * 90)) : 0 }
+  })
+  if (mode === 'dim') dims = [...dims].sort((a, b) => b.me - a.me)
+
+  let advice = '暂无足够盖章数据。请先完成虚拟盖章或实体采集，再查看成长分析。'
+  if (r && r.p.total + doAct + combo > 0) {
+    const sorted = [...snap.dims].sort((a, b) => b.value - a.value)
+    const top = sorted[0]
+    const weak = sorted.filter((d) => d.value === 0).map((d) => d.short)
+    advice = `本期 ZZE=${r.ZZE}（ZE ${r.ZE} · XE ${r.XE} · DE ${r.DE}），看见努力 ${r.p.total} 次。${top.name}维度积累最多（ZE ${top.value}）。`
+    if (weak.length) advice += `「${weak.join('、')}」维度本期还没有记录，可多留意相关行为。`
+    if (r.p.guide > r.p.improve) {
+      advice += `有 ${r.p.guide - r.p.improve} 枚引导章尚未完成改进，关注后续调整。`
+    }
+    if (knowStrong >= 80) advice += '过程性知章为主，可争取阶段成果（行章、知行对章）。'
   }
 
-  let advice =
-    '暂无足够盖章数据。请先完成虚拟盖章或实体采集，再查看成长分析。'
-  if (rows.length) {
-    if (mode === 'dim') {
-      const top = dims[0]
-      advice = `本周期维度专项：${top.name}相对最强（指数 ${top.me}）。可对照较弱维度安排针对性任务。`
-    } else if (knowStrong >= 60) {
-      advice =
-        '该生认知积累扎实，课堂相关知章较多，实践转化（知行对章）仍有提升空间。建议增加应用类任务，促进知行融合。'
-    } else if (balance >= 30) {
-      advice =
-        '知行对章占比良好，说明过程与成果衔接较好。可继续保持并在薄弱维度定向补强。'
-    } else {
-      advice =
-        '盖章分布较分散。建议围绕核心维度持续积累，形成稳定成长曲线。'
-    }
-    if (physical > 0) {
-      advice += ` 本期实体采集 ${physical} 次。`
-    }
-  }
-
-  const ranks = await buildClassRanks(ownerId, childName, totalZze)
+  const ranks = await buildClassRanks(ownerId, childName, snap.zzeTotal, range)
 
   return {
-    months: months.length ? months : [mode === 'month' ? '本月' : '本期'],
-    growth: growth.length ? growth : [0],
-    rate: rate.length ? rate : [0],
+    months: [mode === 'month' ? '本月' : '本期'],
+    growth: [snap.zzeTotal],
+    rate: [snap.zzeTotal],
     fusion: { knowStrong, doStrong, balance },
     dims,
     advice,
-    totalZze,
+    totalZze: snap.zzeTotal,
     ranks,
   }
 }
 
-const FAKE_DIMS = [
-  { primary: '智育', secondary: '课堂参与', subject: '语文' },
-  { primary: '德育', secondary: '志愿服务', subject: '德育' },
-  { primary: '体育', secondary: '体能达标', subject: '体育' },
-  { primary: '美育', secondary: '艺术表现', subject: '美术' },
-  { primary: '劳育', secondary: '劳动实践', subject: '综合' },
-  { primary: '品格', secondary: '诚实守信', subject: '德育' },
-]
-
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms))
-}
-
-/** 近 6 个月每月造几条虚假盖章，写入 PMIS，供报告页出图 */
-export async function seedFakeReportData(ownerId: string | number): Promise<{
-  childName: string
-  count: number
-}> {
-  if (String(ownerId).startsWith('demo_')) {
-    throw new Error('演示账号不入库，请用手机号登录正式家长账号')
-  }
-
-  let child = await getCurrentChild(ownerId)
-  if (!child) {
-    const card = `HLXZ${Date.now().toString().slice(-8)}`
-    try {
-      child = await addChild({
-        parentId: ownerId,
-        name: '测试同学',
-        school: '淮安实验小学',
-        className: '三年二班',
-        classCode: 'HA302',
-        cardNo: card,
-        studentNo: `S${card.slice(-6)}`,
-      })
-    } catch (e: any) {
-      throw new Error(e?.message || '创建测试孩子失败')
-    }
-  }
-
-  // 每月增量当量（对齐 demo 曲线量级）
-  const monthAdds = [200, 180, 170, 170, 230, 330]
+/**
+ * 联调用：把《ZZE 算法实例》那一周的全部盖章写入当前孩子名下（日期不变：2026-11-02 ~ 11-08）
+ * 建好 PMIS 表后在控制台调用，即可用正式账号核对首页「自定义周期」数字（学校端应为 ZZE=371）
+ */
+export async function seedExampleRecords(ownerId: string | number): Promise<{ childName: string; count: number }> {
+  if (String(ownerId).startsWith('demo_')) throw new Error('演示账号不入库，请用正式家长账号')
+  const child = await getCurrentChild(ownerId)
+  if (!child) throw new Error('请先添加并选择当前孩子')
+  const ctx = studentContextFromChild(child)
   let count = 0
-  const now = new Date()
-  const errors: string[] = []
-
-  for (let back = 5; back >= 0; back--) {
-    const base = new Date(now.getFullYear(), now.getMonth() - back, 1)
-    const add = monthAdds[5 - back]
-    const pieces = back % 2 === 0 ? 3 : 2
-    const each = Math.max(10, Math.round(add / pieces))
-    for (let i = 0; i < pieces; i++) {
-      const dim = FAKE_DIMS[(back + i) % FAKE_DIMS.length]
-      const isCombo = i === pieces - 1 && back <= 2
-      const stampType = isCombo ? 'combo' : i === 0 ? 'do' : 'know'
-      const valueNum = isCombo ? each + 20 : each
-      const day = new Date(
-        base.getFullYear(),
-        base.getMonth(),
-        Math.min(28, 5 + i * 7),
-        10 + i,
-        20,
-        0,
-      )
-      try {
-        await saveStamp({
-          ownerId,
-          ownerRole: 'parent',
-          childId: child.Id,
-          childName: child.name,
-          cardNo: child.card_no,
-          source: i === 0 ? 'physical' : 'virtual',
-          stampType,
-          knowKind: stampType === 'know' ? '正向章' : '',
-          stackKind: '无',
-          subject: dim.subject,
-          primaryDim: dim.primary,
-          secondaryDim: dim.secondary,
-          codeTl: 1,
-          codeTr: 2,
-          codeBl: 3,
-          codeBr: (back + i) % 10,
-          codeText: `123${(back + i) % 10}`,
-          valueText: isCombo
-            ? `+${valueNum} DE`
-            : stampType === 'do'
-              ? `+${valueNum} XE`
-              : `+${valueNum} ZE`,
-          valueNum,
-          teacherName: '李老师',
-          teacherStampNo: 'T9901',
-          note: '虚假演示数据',
-          status: 'confirmed',
-          createdAt: day.toISOString(),
-        })
-        count += 1
-        await sleep(80)
-      } catch (e: any) {
-        errors.push(e?.message || '写入失败')
-      }
-    }
+  for (const ex of buildExampleRecords()) {
+    const ns = normalizeStamp({
+      side: ex.side,
+      stampType: ex.stampType,
+      corners: { tl: ex.i, tr: ex.j, bl: ex.k, br: ex.l },
+      promotion: ex.isPromotion,
+    })
+    const rec = buildRawRecord(ns, ctx, { side: ex.side, at: new Date(ex.recordTime), source: 'physical', note: 'ZZE 算例联调数据' })
+    rec.recordDate = ex.recordDate
+    await saveZzeRecord(rec)
+    count += 1
   }
-
-  if (count === 0) {
-    throw new Error(errors[0] || '盖章数据写入失败，请检查网络/PMIS')
-  }
-
   return { childName: child.name, count }
 }

@@ -179,6 +179,13 @@ export function unitOfStampType(t?: string): 'ZE' | 'XE' | 'DE' {
   return 'ZE'
 }
 
+/** 记录级当量单位：对章=DE；行章或实体采集=XE；其余（虚拟知章）=ZE，与列表展示口径一致 */
+export function unitOfRecord(r: { stamp_type?: string; source?: string }): 'ZE' | 'XE' | 'DE' {
+  if (r.stamp_type === 'combo') return 'DE'
+  if (r.stamp_type === 'do' || r.source === 'physical') return 'XE'
+  return 'ZE'
+}
+
 /**
  * 列表里的当量文案，统一成「+130 DE / +110 ZE / +110 XE」这一种写法。
  * 不再输出“XX当量（XE）”这类中文注解，单位即说明。
