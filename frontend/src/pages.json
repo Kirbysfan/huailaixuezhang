@@ -285,6 +285,15 @@
         "navigationStyle": "custom",
         "navigationBarTextStyle": "black"
       }
+    },
+    {
+      "path": "pages/stamp/e_success",
+      "style": {
+        "navigationBarTitleText": "录入完成",
+        "enablePullDownRefresh": false,
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "black"
+      }
     }
   ],
   "globalStyle": {

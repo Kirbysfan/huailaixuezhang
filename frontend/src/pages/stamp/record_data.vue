@@ -82,8 +82,8 @@
             <p class="low_confidence_warning" v-if="mode == 1 || mode == 2">本次分析存在多种可能结果，请选择最匹配的一项</p>
             <p class="low_confidence_warning" v-else>检测到群体行为特征，轻触确认录入将为50名学生盖章</p>
 <!--            <p class="info_sect"><span>数量：</span><span>5枚</span></p>-->
-            <hr>
-            <div class="multiselect_outer">
+            <hr v-if="mode == 3 || mode == 4">
+            <div class="multiselect_outer" v-if="mode == 3 || mode == 4">
               <div class="multiselect_title">
                 <p>请选择学生</p>
                 <button class="detect_btn">全不选</button>
@@ -130,7 +130,7 @@
             ></up-icon>
           </view>
           <view class="btns flex-center">
-            <view class="btn flex-center">
+            <view class="btn flex-center" @click="toSuccess()">
               {{mode ==3 || mode ==4? '批量' : '确认'}}录入
             </view>
             <view class="btn flex-center">
@@ -149,7 +149,7 @@
           <!--            按住下方按钮开始录音，每次可录制最多10秒钟-->
           <!--          </view>-->
           <view class="btns flex-center">
-            <view class="btn flex-center">
+            <view class="btn flex-center" @click="toSuccess()">
               {{mode ==3 || mode ==4? '批量' : '确认'}}录入
             </view>
           </view>
@@ -174,6 +174,9 @@ export default {
   methods: {
     leftClick() {
       uni.navigateTo({url: '/pages/stamp/record'})
+    },
+    toSuccess(){
+      uni.navigateTo({url: '/pages/stamp/e_success'})
     }
   },
   onLoad(option) {
