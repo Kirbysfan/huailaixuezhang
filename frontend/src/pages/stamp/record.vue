@@ -46,7 +46,7 @@
             盖章历史
           </view>
         </div>
-
+<!--        @click="toRecords"-->
       </view>
 <!--      @click="toggle"-->
       <view class="period-bar">
@@ -192,6 +192,9 @@ export default {
   methods: {
     openHelp(){
       this.showHelp = true;
+    },
+    toRecords(){
+      uni.redirectTo({url: '/pages/stamp/record_list'})
     },
     leftClick() {
       uni.navigateTo({url: '/pages/stamp/choose'})

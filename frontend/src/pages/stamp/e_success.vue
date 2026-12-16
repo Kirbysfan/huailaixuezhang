@@ -26,9 +26,9 @@
       <p class="success_note">如有错误，您有24小时的时间修改此次盖章记录或者重新录入</p>
       <div class="button_group">
         <button class="success_btn">再次录入</button>
-        <button class="success_btn">修改记录</button>
+        <button class="success_btn" @click="toRecords">修改记录</button>
         <button class="success_btn">重新录入</button>
-        <button class="success_btn">返回首页</button>
+        <button class="success_btn" @click="toHome">返回首页</button>
       </div>
 
     </view>
@@ -39,7 +39,18 @@
 export default {
   data() {
     return {};
-  }
+  },
+  methods: {
+    toAgain(){
+
+    },
+    toRecords(){
+      uni.reLaunch({url: '/pages/stamp/record_list'})
+    },
+    toHome(){
+      uni.switchTab({url: '/pages/home/home'})
+    }
+  },
 }
 </script>
 

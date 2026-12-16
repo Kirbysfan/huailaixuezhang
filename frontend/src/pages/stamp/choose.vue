@@ -22,7 +22,7 @@
         </template>
       </up-navbar>
     </view>
-    <div class="select_main" v-if="!teacherMode">
+    <div v-if="!teacherMode" class="select_main">
       <view class="filter_box">
         <view class="filter">
           按笔画排序
@@ -34,6 +34,7 @@
           v-for="c in kids"
           :key="String(c.Id)"
           class="card"
+          @click="toRecord"
       >
         <!--        @click="onSelect(c)"-->
         <!--        @longpress="setCurrent(c)"-->
@@ -49,10 +50,10 @@
         <!--        <text class="del" @click.stop="onDelete(c)">删除</text>-->
       </view>
     </div>
-    <div class="select_main" style="padding-top: 0" v-else>
+    <div v-else class="select_main" style="padding-top: 0">
 
       <view style="position: sticky; top: 120rpx; left: 0; background: #f9fafb; padding-top: 0">
-<!--        <up-search actionText="" actionStyle="display: none" inputStyle="width: 100%" placeholder="搜索学生" v-model="keyword"></up-search>-->
+        <!--        <up-search actionText="" actionStyle="display: none" inputStyle="width: 100%" placeholder="搜索学生" v-model="keyword"></up-search>-->
         <view class="filter_box" style="margin-top: 24rpx">
           <view class="filter">
             按笔画排序
@@ -67,7 +68,7 @@
       <view style="color: #1d4ed8; font-weight: bold; font-size: 32rpx; padding: 24rpx 0">
         文明市文明区文明小学三(2)班
       </view>
-<!--      c in teacherData-->
+      <!--      c in teacherData-->
       <view class="cards_for_teacher">
         <view
             v-for="c in 50"
@@ -78,20 +79,19 @@
           <!--        @click="onSelect(c)"-->
           <!--        @longpress="setCurrent(c)"-->
           <view class="av tiny">学</view>
-<!--          <view class="av tiny">{{ c.avatar_text || c.name.slice(0, 1) }}</view>-->
+          <!--          <view class="av tiny">{{ c.avatar_text || c.name.slice(0, 1) }}</view>-->
           <view class="meta">
             <view class="row">
-              <text class="name">学生{{c}}</text>
-<!--              <text class="name">{{ c.name }}</text>-->
+              <text class="name">学生{{ c }}</text>
+              <!--              <text class="name">{{ c.name }}</text>-->
               <!--            <text class="tag" v-if="Number(c.is_current) === 1">当前</text>-->
             </view>
-<!--            <text class="sub">{{ c.class_name || '未填班级' }} · {{ c.card_no }}</text>-->
+            <!--            <text class="sub">{{ c.class_name || '未填班级' }} · {{ c.card_no }}</text>-->
             <!--          <text class="sub">标签 {{ c.tag || '-' }} · {{ c.school || '未填学校' }}</text>-->
           </view>
           <!--        <text class="del" @click.stop="onDelete(c)">删除</text>-->
         </view>
       </view>
-
     </div>
   </view>
 </template>
@@ -101,7 +101,7 @@ import {ref} from "vue";
 import type {ChildRow} from "@/types/user";
 import {listChildrenByParent} from "@/services/childRepo";
 import {requireLogin} from "@/services/auth";
-import {DEMO_CHILDREN, DEMO_FAMILY_ID, isDemoId} from "@/constants/demoData";
+import {DEMO_CHILDREN, isDemoId} from "@/constants/demoData";
 
 
 export default {
@@ -114,6 +114,7 @@ export default {
       kids: this.kidsList,
       parent_id: '',
       teacherMode: true,
+      mode: 0,
       teacherData: [
         {
           Id: '1',
@@ -141,90 +142,95 @@ export default {
           is_current: 0,
           // created_at: daysAgo(40),
         },
-        {
-          Id: '3',
-          name: '学生3',
-          avatar_text: '学',
-          student_no: '320803-XS-001236',
-          school: '文明市文明区文明小学',
-          class_name: '三(2)班',
-          class_code: 'HA-G1-01',
-          card_no: '320803-XS-001236',
-          tag: '学生3',
-          is_current: 0,
-          // created_at: daysAgo(40),
-        },
-        {
-          Id: '4',
-          name: '学生4',
-          avatar_text: '学',
-          student_no: '320803-XS-001237',
-          school: '文明市文明区文明小学',
-          class_name: '三(2)班',
-          class_code: 'HA-G1-01',
-          card_no: '320803-XS-001237',
-          tag: '学生4',
-          is_current: 0,
-          // created_at: daysAgo(40),
-        },
-        {
-          Id: '5',
-          name: '学生5',
-          avatar_text: '学',
-          student_no: '320803-XS-001238',
-          school: '文明市文明区文明小学',
-          class_name: '三(2)班',
-          class_code: 'HA-G1-01',
-          card_no: '320803-XS-001238',
-          tag: '学生5',
-          is_current: 0,
-          // created_at: daysAgo(40),
-        },
-        {
-          Id: '6',
-          name: '学生6',
-          avatar_text: '学',
-          student_no: '320803-XS-001239',
-          school: '文明市文明区文明小学',
-          class_name: '三(2)班',
-          class_code: 'HA-G1-01',
-          card_no: '320803-XS-001239',
-          tag: '学生6',
-          is_current: 0,
-          // created_at: daysAgo(40),
-        },
-        {
-          Id: '7',
-          name: '学生7',
-          avatar_text: '学',
-          student_no: '320803-XS-001240',
-          school: '文明市文明区文明小学',
-          class_name: '三(2)班',
-          class_code: 'HA-G1-01',
-          card_no: '320803-XS-001240',
-          tag: '学生7',
-          is_current: 0,
-          // created_at: daysAgo(40),
-        },
-        {
-          Id: '8',
-          name: '学生8',
-          avatar_text: '学',
-          student_no: '320803-XS-001241',
-          school: '文明市文明区文明小学',
-          class_name: '三(2)班',
-          class_code: 'HA-G1-01',
-          card_no: '320803-XS-001240',
-          tag: '学生8',
-          is_current: 0,
-          // created_at: daysAgo(40),
-        },
+        // {
+        //   Id: '3',
+        //   name: '学生3',
+        //   avatar_text: '学',
+        //   student_no: '320803-XS-001236',
+        //   school: '文明市文明区文明小学',
+        //   class_name: '三(2)班',
+        //   class_code: 'HA-G1-01',
+        //   card_no: '320803-XS-001236',
+        //   tag: '学生3',
+        //   is_current: 0,
+        //   // created_at: daysAgo(40),
+        // },
+        // {
+        //   Id: '4',
+        //   name: '学生4',
+        //   avatar_text: '学',
+        //   student_no: '320803-XS-001237',
+        //   school: '文明市文明区文明小学',
+        //   class_name: '三(2)班',
+        //   class_code: 'HA-G1-01',
+        //   card_no: '320803-XS-001237',
+        //   tag: '学生4',
+        //   is_current: 0,
+        //   // created_at: daysAgo(40),
+        // },
+        // {
+        //   Id: '5',
+        //   name: '学生5',
+        //   avatar_text: '学',
+        //   student_no: '320803-XS-001238',
+        //   school: '文明市文明区文明小学',
+        //   class_name: '三(2)班',
+        //   class_code: 'HA-G1-01',
+        //   card_no: '320803-XS-001238',
+        //   tag: '学生5',
+        //   is_current: 0,
+        //   // created_at: daysAgo(40),
+        // },
+        // {
+        //   Id: '6',
+        //   name: '学生6',
+        //   avatar_text: '学',
+        //   student_no: '320803-XS-001239',
+        //   school: '文明市文明区文明小学',
+        //   class_name: '三(2)班',
+        //   class_code: 'HA-G1-01',
+        //   card_no: '320803-XS-001239',
+        //   tag: '学生6',
+        //   is_current: 0,
+        //   // created_at: daysAgo(40),
+        // },
+        // {
+        //   Id: '7',
+        //   name: '学生7',
+        //   avatar_text: '学',
+        //   student_no: '320803-XS-001240',
+        //   school: '文明市文明区文明小学',
+        //   class_name: '三(2)班',
+        //   class_code: 'HA-G1-01',
+        //   card_no: '320803-XS-001240',
+        //   tag: '学生7',
+        //   is_current: 0,
+        //   // created_at: daysAgo(40),
+        // },
+        // {
+        //   Id: '8',
+        //   name: '学生8',
+        //   avatar_text: '学',
+        //   student_no: '320803-XS-001241',
+        //   school: '文明市文明区文明小学',
+        //   class_name: '三(2)班',
+        //   class_code: 'HA-G1-01',
+        //   card_no: '320803-XS-001240',
+        //   tag: '学生8',
+        //   is_current: 0,
+        //   // created_at: daysAgo(40),
+        // },
       ]
     };
 
   },
   methods: {
-    toRecord(){
+    getMode() {
+      let info = uni.getStorageSync('hlxz_session_user');
+      this.teacherMode = info.role == 'school' ? true : false
+      // console.log(mode)
+    },
+    toRecord() {
       uni.navigateTo({url: '/pages/stamp/record'})
     },
     leftClick() {
@@ -245,9 +251,11 @@ export default {
         uni.showToast({title: e.message || '加载失败', icon: 'none'})
       }
     },
-    toNext(){}
+    toNext() {
+    }
   },
   async mounted() {
+    this.getMode()
     const user = requireLogin()
     if (!user) return
     this.parentId = user.id
@@ -260,12 +268,14 @@ export default {
 <style lang="scss" scoped>
 .select_main {
   padding: 24rpx;
-  .filter_box{
+
+  .filter_box {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 24rpx;
   }
+
   .filter {
     font-size: 28rpx;
     color: #9ca3af;
@@ -278,23 +288,28 @@ export default {
     }
   }
 }
-.cards_for_teacher{
+
+.cards_for_teacher {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 16rpx;
-  .card{
+
+  .card {
     flex-direction: column;
     margin-bottom: 0;
     padding: 22rpx;
-    .av{
+
+    .av {
       margin-right: 0;
     }
-    .name{
+
+    .name {
       font-size: 24rpx;
       text-wrap: nowrap;
     }
   }
 }
+
 .card {
   background: #fff;
   border-radius: 20rpx;
@@ -316,7 +331,8 @@ export default {
   align-items: center;
   justify-content: center;
   margin-right: 20rpx;
-  &.tiny{
+
+  &.tiny {
     width: 66rpx;
     height: 66rpx;
     font-size: 28rpx;

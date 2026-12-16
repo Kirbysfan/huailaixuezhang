@@ -294,6 +294,13 @@
         "navigationStyle": "custom",
         "navigationBarTextStyle": "black"
       }
+    },
+    {
+      "path": "pages/stamp/record_list",
+      "style": {
+        "navigationBarTitleText": "记录列表",
+        "enablePullDownRefresh": false
+      }
     }
   ],
   "globalStyle": {
